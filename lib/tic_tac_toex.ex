@@ -14,15 +14,19 @@ defmodule TicTacToex do
   end
 
   @impl true
-  def handle_call({:move, move}, _from, state) do
-    dbg(state)
+  def handle_call({:move, _}, from, %{last_player_moved: last_player_moved} = state)
+      when last_player_moved == from,
+      do: {:reply, "next player to move", state}
 
+  @impl true
+  def handle_call({:move, move}, from, state) do
     case make_move(state, move) do
       {:ok, new_state} ->
         winner = get_winner(new_state.moves)
         new_state = Map.update(new_state, :winner, "", fn _ -> winner end)
+        new_state = Map.update(new_state, :last_player_moved, "", fn _ -> from end)
         dbg(new_state)
-        {:reply, "move registered", new_state}
+        {:reply, new_state, new_state}
 
       {:error, reason} ->
         {:reply, reason, state}
@@ -81,7 +85,7 @@ defmodule TicTacToex do
     end)
   end
 
-  def make_move(%{winner: winner}, _move) when winner != "", do: {:error, "game finished"}
+  def make_move(%{winner: winner} = state, _move) when winner != "", do: {:error, state}
 
   def make_move(game, move) when move <= 9 and move > 0 do
     if Enum.member?(game.moves, move) do

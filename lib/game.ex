@@ -1,5 +1,5 @@
 defmodule Game do
-  defstruct moves: [], winner: ""
+  defstruct moves: [], winner: "", last_player_moved: nil
 end
 
 defimpl Inspect, for: Game do
