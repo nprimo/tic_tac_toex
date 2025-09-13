@@ -1,18 +1,36 @@
 defmodule TicTacToex do
-  @moduledoc """
-  Documentation for `TicTacToex`.
-  """
+  use GenServer
 
-  @doc """
-  Hello world.
+  @impl true
+  def init(_init_arg) do
+    {:ok, %Game{}}
+  end
 
-  ## Examples
+  @impl true
+  def handle_call(:status, _from, state) do
+    {:reply, state, state}
+  end
 
-      iex> TicTacToex.hello()
-      :world
+  @impl true
+  def handle_call({:move, move}, _from, state) do
+    case make_move(state, move) do
+      {:ok, new_state} ->
+        {:reply, "move registered", new_state}
 
-  """
-  def hello do
-    :world
+      {:error, reason} ->
+        {:reply, reason, state}
+    end
+  end
+
+  def make_move(game, move) when move <= 9 and move > 0 do
+    if Enum.member?(game.moves, move) do
+      {:error, game}
+    else
+      {:ok, Map.update(game, :moves, [], &[move | &1])}
+    end
+  end
+
+  def make_move(_game, move) do
+    {:error, "move #{move} out of bound"}
   end
 end
