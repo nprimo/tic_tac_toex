@@ -18,19 +18,32 @@ defmodule TicTacToex.Web do
     {:ok,
      socket
      |> assign(:moves, [])
-     |> assign(:player_id, socket.id)}
+     |> assign(:player_id, socket.id)
+     |> assign(:last_move, nil)}
   end
 
   @impl true
-  def handle_event("move", %{"pos" => pos} = map, socket) do
-    Phoenix.PubSub.broadcast(PhoenixPlayground.PubSub, @game, {:move, pos})
-    {:noreply, socket}
+  def handle_event("move", %{"player_id" => player_id} = payload, socket) do
+    last_move = Map.get(socket.assigns, :last_move)
+
+    case player_id do
+      ^last_move ->
+        {:noreply, socket}
+
+      _ ->
+        Phoenix.PubSub.broadcast(PhoenixPlayground.PubSub, @game, {:move, payload})
+        {:noreply, socket}
+    end
   end
 
   @impl true
-  def handle_info({:move, pos}, socket) do
-    new_moves = socket.assigns.moves ++ [pos]
-    {:noreply, socket |> assign(moves: new_moves)}
+  def handle_info({:move, payload}, socket) do
+    new_moves = socket.assigns.moves ++ [Map.get(payload, "pos")]
+
+    {:noreply,
+     socket
+     |> assign(:moves, new_moves)
+     |> assign(:last_move, Map.get(payload, "player_id"))}
   end
 
   @impl true
